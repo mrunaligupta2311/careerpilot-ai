@@ -1,0 +1,31 @@
+.workspace{min-height:100vh;background:#0c101a;color:#e9edf8;display:flex;font-family:Inter,Arial,sans-serif}
+.workspace-sidebar{width:248px;background:#101522;border-right:1px solid #252d40;position:fixed;inset:0 auto 0 0;z-index:30;display:flex;flex-direction:column;padding:24px 16px}
+.workspace-brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:750;letter-spacing:-.8px;padding:0 7px 38px;color:#f0f2fa}
+.brand-symbol{height:34px;width:34px;border-radius:10px;background:linear-gradient(145deg,#6657d8,#36a9c5);color:white;display:grid;place-items:center;box-shadow:0 4px 18px #6257cf44}
+.brand-ai{color:#64d6e5}.sidebar-close,.mobile-menu{display:none}
+.sidebar-section-label{font:9px 'IBM Plex Mono',monospace;letter-spacing:1.5px;font-weight:600;color:#69778f;padding:0 10px 13px}
+.workspace-nav{display:grid;gap:5px}
+.workspace-nav-link{height:44px;padding:0 12px;display:flex;align-items:center;gap:12px;text-decoration:none;color:#8b97ac;border:1px solid transparent;border-radius:8px;font-size:11px;font-weight:600;transition:.2s}
+.workspace-nav-link:hover{background:#1a2131;color:#dce7fa}
+.workspace-nav-link.active{background:linear-gradient(100deg,#242347,#1a2a3a);border-color:#34375d;color:#a9a1ff}
+.workspace-nav-link.active svg{color:#78dbe8}
+.nav-active-dot{margin-left:auto;width:6px;height:6px;background:#61d8e8;border-radius:50%;box-shadow:0 0 9px #61d8e8}
+.sidebar-plan-card{margin-top:auto;background:linear-gradient(145deg,#202344,#182b3a);border:1px solid #373a60;border-radius:11px;padding:15px}
+.plan-card-top{display:flex;align-items:center;gap:8px;color:#a9a0ff;font:9px 'IBM Plex Mono',monospace;letter-spacing:1px;margin-bottom:12px}
+.sidebar-plan-card strong{font-size:13px;color:#f0f1fc}.sidebar-plan-card p{font-size:10px;color:#9ba7bc;margin:5px 0 13px}
+.sidebar-plan-card button{border:0;background:none;color:#72d9e7;font-size:10px;font-weight:750;padding:0;display:flex;align-items:center;gap:4px;cursor:pointer}
+.sidebar-user{border-top:1px solid #293144;margin-top:17px;padding:16px 3px 0;display:flex;align-items:center;gap:10px}
+.user-avatar,.topbar-avatar{width:33px;height:33px;background:#2b3150;color:#b5aaff;border:1px solid #45436f;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800}
+.user-details{display:grid;gap:4px;flex:1}.user-details strong{font-size:10px;color:#e2e7f2}.user-details span{font-size:9px;color:#8190a7}
+.sidebar-user button{border:0;background:none;color:#8390a5;cursor:pointer}
+.workspace-main{margin-left:248px;width:calc(100% - 248px);min-height:100vh}
+.workspace-topbar{height:66px;background:#101522;border-bottom:1px solid #252d40;display:flex;align-items:center;justify-content:space-between;padding:0 35px}
+.topbar-breadcrumb{display:flex;align-items:center;gap:10px;font:9px 'IBM Plex Mono',monospace;letter-spacing:.7px;color:#73819a}
+.topbar-breadcrumb strong{font-family:Inter,Arial,sans-serif;letter-spacing:0;color:#d8e0ee;font-size:11px}
+.topbar-right{display:flex;align-items:center;gap:15px}
+.topbar-plan{font:9px 'IBM Plex Mono',monospace;letter-spacing:.8px;color:#9d9aff;background:#272443;border:1px solid #403b68;padding:7px 10px;border-radius:20px;display:flex;align-items:center;gap:7px}
+.topbar-plan>span{height:6px;width:6px;background:#a49aff;border-radius:50%}
+.topbar-avatar{width:31px;height:31px}
+.workspace-content{max-width:1500px;margin:auto;padding:32px 35px 55px}
+@media(max-width:850px){.workspace-sidebar{transform:translateX(-100%);transition:.25s}.workspace-sidebar.sidebar-open{transform:translateX(0)}.sidebar-close{display:block;margin-left:auto;border:0;background:none;color:#a3aec0}.sidebar-overlay{position:fixed;inset:0;background:#050811b8;z-index:20}.workspace-main{margin-left:0;width:100%}.workspace-topbar{padding:0 18px}.mobile-menu{display:grid;place-items:center;border:0;background:none;color:#b9c6d9}.workspace-content{padding:25px 20px 45px}.topbar-breadcrumb{margin-right:auto;margin-left:12px}}
+@media(max-width:420px){.topbar-plan{display:none}.workspace-content{padding:22px 14px 40px}}
