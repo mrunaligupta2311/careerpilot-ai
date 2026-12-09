@@ -61,7 +61,7 @@ export async function verifySubscriptionPayment(req: Request, res: Response) {
 
     const expected = crypto
       .createHmac("sha256", secret)
-      .update(`${razorpay_subscription_id}|${razorpay_payment_id}`)
+      .update(`${razorpay_payment_id}|${razorpay_subscription_id}`)
       .digest();
 
     const received = Buffer.from(razorpay_signature, "hex");
