@@ -170,6 +170,7 @@ export async function getCurrentUser(_req: Request, res: Response) {
         name: true,
         email: true,
         emailVerified: true,
+        plan: true,
         guidedTourEnabled: true,
         createdAt: true,
       },

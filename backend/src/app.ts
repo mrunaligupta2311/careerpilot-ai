@@ -7,6 +7,8 @@ import { prisma } from "./config/database.js";
 import authRoutes from "./routes/auth.routes.js";
 import resumeRoutes from "./routes/resume.routes.js";
 import jobRoutes from "./routes/job.routes.js";
+import subscriptionRoutes from "./routes/subscription.routes.js";
+import razorpayWebhookRoutes from "./routes/razorpay-webhook.routes.js";
 
 export const app: Express = express();
 
@@ -15,6 +17,7 @@ app.use(cors({
   origin: process.env.FRONTEND_URL || "http://localhost:5173",
   credentials: true,
 }));
+app.use("/api/v1/webhooks/razorpay", express.raw({ type: "application/json" }));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -57,3 +60,5 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/resumes", resumeRoutes);
 
 app.use("/api/v1/jobs", jobRoutes);
+app.use("/api/v1/subscriptions", subscriptionRoutes);
+app.use("/api/v1/webhooks/razorpay", razorpayWebhookRoutes);

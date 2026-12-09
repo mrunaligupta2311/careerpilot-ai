@@ -34,6 +34,7 @@ model User {
   resumes         Resume[]
   jobs            Job[]
   applications    Application[]
+  subscriptions   Subscription[]
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 }
@@ -186,4 +187,32 @@ model InsightDismissal {
 
   @@unique([userId, itemType, itemValue])
   @@index([userId])
+}
+
+
+model Subscription {
+  id                    String   @id @default(cuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  razorpaySubscriptionId String   @unique
+  razorpayPlanId        String
+  status                String   @default("created")
+  currentStart          DateTime?
+  currentEnd            DateTime?
+  endedAt               DateTime?
+  lastPaymentId         String?
+  cancellationScheduled Boolean  @default(false)
+  cancellationEffectiveAt DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model RazorpayWebhookEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  event       String
+  processedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
 }

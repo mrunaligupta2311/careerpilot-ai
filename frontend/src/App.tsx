@@ -654,7 +654,7 @@ function App() {
           {page === "tailoring" && <AIResumeStudio setPage={setPage} />}
           {page === "library" && <ResumeLibraryPage setToast={setToast} setPage={setPage} guideEnabled={guideEnabled} guideStep={guideStep} setGuideStep={setGuideStep} />}
           {page === "insights" && <CareerInsightsPage setPage={setPage} />}
-          {page === "pricing" && <PricingPage />}
+          {page === "pricing" && <PricingPage user={user} setToast={setToast} />}
           {page === "settings" && <SettingsPage user={user} setUser={setUser} setToast={setToast} />}
           {page === "help" && <HelpSupportPage setPage={setPage} />}
         </div>
@@ -1871,12 +1871,183 @@ function AIResumeStudio({ setPage }: any) {
   </div>;
 }
 
-function PricingPage() {
-  return <div className="pricing-grid"><div className="panel pricing-card"><div className="eyebrow">CURRENT PLAN</div><div className="pricing-name">Free</div><div className="pricing-price">₹0 <span>/ forever</span></div><p>Explore your career profile and improve your applications.</p><div className="pricing-rule"><Check /> Resume uploads without plan-based limits</div><div className="pricing-rule"><Check /> AI resume tailoring</div><div className="pricing-rule"><Check /> 2 job description analyses per day</div><div className="pricing-rule"><Check /> Resume intelligence</div><div className="current-plan-label">YOUR CURRENT PLAN</div></div><div className="panel pricing-card premium-card"><div className="premium-glow" /><div className="eyebrow">FOR POWER USERS</div><div className="pricing-name">Premium</div><div className="pricing-price">Coming soon</div><p>More room to evaluate opportunities and work with job descriptions.</p><div className="pricing-rule"><Check /> Unlimited job description analyses</div><div className="pricing-rule"><Check /> Job description image upload</div><div className="pricing-rule"><Check /> OCR and image extraction</div><div className="pricing-rule"><Check /> All core resume capabilities</div><div className="current-plan-label premium-label">NOT AVAILABLE YET</div></div></div>;
+function PricingPage({ user, setToast }: any) {
+  const [loading, setLoading] = useState(false);
+
+  async function subscribe() {
+    if (loading) return;
+
+    const key = (import.meta as any).env.VITE_RAZORPAY_KEY_ID;
+    if (!key) {
+      setToast("Payment configuration is missing. Please try again later.", "error");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API}/api/v1/subscriptions/create`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to start subscription.");
+      }
+
+      const subscriptionId = result.data?.subscriptionId;
+      if (!subscriptionId) throw new Error("Invalid subscription response.");
+
+      const loadCheckout = () => new Promise<void>((resolve, reject) => {
+        if ((window as any).Razorpay) return resolve();
+
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("Unable to load Razorpay Checkout."));
+        document.body.appendChild(script);
+      });
+
+      await loadCheckout();
+
+      const checkout = new (window as any).Razorpay({
+        key,
+        subscription_id: subscriptionId,
+        name: "CareerPilot AI",
+        description: "Premium subscription - ₹9/month",
+        prefill: {
+          name: user?.name || "",
+          email: user?.email || "",
+        },
+        theme: { color: "#7667ff" },
+        handler: async (payment: any) => {
+          try {
+            const verification = await fetch(`${API}/api/v1/subscriptions/verify`, {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_payment_id: payment.razorpay_payment_id,
+                razorpay_subscription_id: payment.razorpay_subscription_id,
+                razorpay_signature: payment.razorpay_signature,
+              }),
+            });
+
+            const verified = await verification.json();
+            if (!verification.ok) {
+              throw new Error(verified.message || "Payment verification failed.");
+            }
+
+            setToast("Payment verified. Premium access will activate after Razorpay confirms your subscription.");
+          } catch (error: any) {
+            setToast(error.message || "Payment verification failed.", "error");
+          }
+        },
+        modal: {
+          ondismiss: () => setLoading(false),
+        },
+      });
+
+      checkout.on("payment.failed", (event: any) => {
+        setToast(event.error?.description || "Payment could not be completed.", "error");
+        setLoading(false);
+      });
+
+      checkout.open();
+    } catch (error: any) {
+      setToast(error.message || "Unable to start checkout.", "error");
+      setLoading(false);
+    }
+  }
+
+  const premium = user?.plan === "PREMIUM";
+
+  return <div className="pricing-grid">
+    <div className="panel pricing-card">
+      <div className="eyebrow">CURRENT PLAN</div>
+      <div className="pricing-name">Free</div>
+      <div className="pricing-price">₹0 <span>/ forever</span></div>
+      <p>Essential tools to improve your job applications.</p>
+      <div className="pricing-rule"><Check /> Resume uploads without plan-based limits</div>
+      <div className="pricing-rule"><Check /> AI resume tailoring</div>
+      <div className="pricing-rule"><Check /> 2 job description analyses per day</div>
+      <div className="current-plan-label">{!premium ? "YOUR CURRENT PLAN" : "FREE PLAN"}</div>
+    </div>
+    <div className="panel pricing-card premium-card">
+      <div className="premium-glow" />
+      <div className="eyebrow">CAREERPILOT PREMIUM</div>
+      <div className="pricing-name">Premium</div>
+      <div className="pricing-price">₹9 <span>/ month</span></div>
+      <p>More freedom to analyze opportunities and prepare applications.</p>
+      <div className="pricing-rule"><Check /> Unlimited job description analyses</div>
+      <div className="pricing-rule"><Check /> All core resume capabilities</div>
+      <div className="pricing-rule"><Check /> AI resume tailoring</div>
+      <div className="pricing-rule"><Check /> No daily analysis limit</div>
+      <button
+        className="premium-coming-btn"
+        disabled={loading || premium}
+        onClick={subscribe}
+      >
+        <Zap size={15} />
+        {premium ? "Your plan is Premium" : loading ? "Opening secure checkout..." : "Upgrade to Premium"}
+      </button>
+      <div className="current-plan-label premium-label">
+        {premium ? "YOUR CURRENT PLAN" : "₹9 MONTHLY · RAZORPAY SECURE CHECKOUT"}
+      </div>
+    </div>
+  </div>;
 }
 
-
 function SettingsPage({ user, setUser, setToast }: any) {
+  const [subscription, setSubscription] = useState<any>(null);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+  const [cancellationLoading, setCancellationLoading] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    fetch(`${API}/api/v1/subscriptions/status`, { credentials: "include" })
+      .then(response => response.json())
+      .then(data => {
+        if (mounted && data.success) setSubscription(data.data || null);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setSubscriptionLoading(false);
+      });
+
+    return () => { mounted = false; };
+  }, []);
+
+  async function cancelPlan() {
+    if (!window.confirm("Cancel your Premium subscription? Your Premium access will continue until the current billing period ends.")) return;
+
+    setCancellationLoading(true);
+    try {
+      const response = await fetch(`${API}/api/v1/subscriptions/cancel`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+
+      if (!response.ok) throw new Error(data.message || "Unable to cancel subscription.");
+
+      setSubscription((old: any) => ({
+        ...old,
+        ...data.data,
+        cancellationScheduled: data.data?.cancellationScheduled ?? true,
+        cancellationEffectiveAt: data.data?.effectiveAt ?? old?.currentEnd,
+      }));
+
+      setToast(data.message || "Cancellation scheduled successfully.");
+    } catch (error: any) {
+      setToast(error.message || "Cancellation failed.", "error");
+    } finally {
+      setCancellationLoading(false);
+    }
+  }
+
   const [name, setName] = useState(user.name || "");
   const [nameLoading, setNameLoading] = useState(false);
   const [newEmail, setNewEmail] = useState("");
@@ -1984,6 +2155,39 @@ function SettingsPage({ user, setUser, setToast }: any) {
   }
 
   return <div className="settings-grid">
+    <section className="panel settings-card">
+      <div className="eyebrow">SUBSCRIPTION MANAGEMENT</div>
+      <h2>CareerPilot Premium</h2>
+      {subscriptionLoading ? (
+        <p>Loading subscription details...</p>
+      ) : subscription ? (
+        <>
+          <p>Subscription status: <strong>{subscription.status}</strong></p>
+          {subscription.currentEnd && (
+            <p>Current billing period ends: <strong>{new Date(subscription.currentEnd).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</strong></p>
+          )}
+          {subscription.cancellationScheduled ? (
+            <p>Your cancellation is scheduled. Premium access continues until the current billing period ends.</p>
+          ) : subscription.status === "active" ? (
+            <>
+              <p>Your Premium subscription renews according to your monthly billing cycle.</p>
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={cancellationLoading}
+                onClick={cancelPlan}
+              >
+                {cancellationLoading ? "Scheduling cancellation..." : "Cancel subscription"}
+              </button>
+            </>
+          ) : (
+            <p>No active Premium subscription to cancel.</p>
+          )}
+        </>
+      ) : (
+        <p>You are currently using the Free plan. Upgrade to Premium to unlock unlimited job analyses.</p>
+      )}
+    </section>
     <section className="panel settings-card">
       <div className="eyebrow">ACCOUNT SETTINGS</div>
       <h2>Name</h2>
