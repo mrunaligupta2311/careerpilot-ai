@@ -1965,7 +1965,7 @@ function PricingPage({ user, setToast }: any) {
 
   return <div className="pricing-grid">
     <div className="panel pricing-card">
-      <div className="eyebrow">CURRENT PLAN</div>
+      <div className="eyebrow">{premium ? "FREE PLAN" : "CURRENT PLAN"}</div>
       <div className="pricing-name">Free</div>
       <div className="pricing-price">₹0 <span>/ forever</span></div>
       <p>Essential tools to improve your job applications.</p>
