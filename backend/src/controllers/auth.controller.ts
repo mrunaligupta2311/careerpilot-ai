@@ -26,7 +26,7 @@ import { prisma } from "../config/database.js";
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
+  sameSite: "none" as const,
   path: "/",
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
@@ -154,7 +154,7 @@ export function logout(_req: Request, res: Response) {
   res.clearCookie("careerpilot_token", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "none",
     path: "/",
   });
 
