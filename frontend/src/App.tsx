@@ -1972,7 +1972,18 @@ function PricingPage({ user, setToast }: any) {
       <div className="pricing-rule"><Check /> Resume uploads without plan-based limits</div>
       <div className="pricing-rule"><Check /> AI resume tailoring</div>
       <div className="pricing-rule"><Check /> 2 job description analyses per day</div>
-      <div className="current-plan-label">{!premium ? "YOUR CURRENT PLAN" : "AVAILABLE PLAN"}</div>
+      {!premium ? (
+        <div className="free-active-state" role="status">
+          <span className="free-active-icon"><Check size={18} /></span>
+          <span className="free-active-copy">
+            <strong>Free plan is active</strong>
+            <small>2 daily job analyses · Resets at 12:00 AM IST</small>
+          </span>
+          <span className="free-active-badge">ACTIVE</span>
+        </div>
+      ) : (
+        <div className="current-plan-label">AVAILABLE PLAN</div>
+      )}
     </div>
     <div className="panel pricing-card premium-card">
       <div className="premium-glow" />
