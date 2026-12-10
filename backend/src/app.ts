@@ -12,6 +12,9 @@ import razorpayWebhookRoutes from "./routes/razorpay-webhook.routes.js";
 
 export const app: Express = express();
 
+// Trust the single reverse proxy in front of the Render service.
+app.set("trust proxy", 1);
+
 app.use(helmet());
 app.use(cors({
   origin: process.env.FRONTEND_URL || "http://localhost:5173",
