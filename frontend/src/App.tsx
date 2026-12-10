@@ -160,7 +160,14 @@ function App() {
     if (location.pathname !== target) navigate(target);
   }, [stage]);
 
-  const [fullName, setFullName] = useState("");
+  const [fullName, setFullName] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("careerpilot_auth_flow");
+      return saved ? JSON.parse(saved).fullName || "" : "";
+    } catch {
+      return "";
+    }
+  });
   const [email, setEmail] = useState(() => {
     try {
       const saved = sessionStorage.getItem("careerpilot_auth_flow");
@@ -380,6 +387,7 @@ function App() {
         sessionStorage.setItem("careerpilot_auth_flow", JSON.stringify({
           stage: "verify",
           email: email.trim().toLowerCase(),
+          fullName: fullName.trim(),
           resendUntil: Date.now() + (data.resendAfter || 30) * 1000
         }));
       } catch {}
@@ -548,7 +556,7 @@ function App() {
             </div>
           </div>
 
-          <form className="auth-card" onSubmit={authenticate}>
+          <form className="auth-card" onSubmit={authenticate} noValidate>
             <div className="auth-card-icon"><LockKeyhole /></div>
             <div className="eyebrow">SECURE WORKSPACE ACCESS</div>
             <h2>{title}</h2>
@@ -559,7 +567,7 @@ function App() {
                 Full name
                 <input
                   value={fullName}
-                  onChange={e => setFullName(e.target.value)}
+                  onChange={e => { setFullName(e.target.value); setFieldErrors(v => ({ ...v, fullName: "" })); }}
                   placeholder="Your full name"
                   minLength={2}
                   maxLength={80}
@@ -580,7 +588,7 @@ function App() {
                 <input
                   type="email"
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  onChange={e => { setEmail(e.target.value); setFieldErrors(v => ({ ...v, email: "" })); }}
                   placeholder="you@example.com"
                   autoComplete="email"
                   required
@@ -605,7 +613,7 @@ function App() {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     value={otp}
-                    onChange={e => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    onChange={e => { setOtp(e.target.value.replace(/\D/g, "").slice(0, 6)); setFieldErrors(v => ({ ...v, otp: "" })); }}
                     placeholder="000000"
                     maxLength={6}
                     required
@@ -625,7 +633,7 @@ function App() {
                 <input
                   type="password"
                   value={password}
-                  onChange={e => setPassword(e.target.value)}
+                  onChange={e => { setPassword(e.target.value); setFieldErrors(v => ({ ...v, password: "", confirmPassword: "" })); }}
                   placeholder={isReset ? "Enter new password" : "Minimum 8 characters"}
                   minLength={8}
                   maxLength={72}
@@ -646,7 +654,7 @@ function App() {
                 <input
                   type="password"
                   value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
+                  onChange={e => { setConfirmPassword(e.target.value); setFieldErrors(v => ({ ...v, confirmPassword: "" })); }}
                   placeholder="Re-enter your password"
                   minLength={8}
                   maxLength={72}

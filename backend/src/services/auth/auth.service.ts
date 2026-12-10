@@ -30,7 +30,12 @@ export async function registerUser(
     select: { id: true, name: true, email: true },
   });
 
-  await issueOtp(user.id, user.email, EmailOtpPurpose.VERIFY_EMAIL);
+  try {
+    await issueOtp(user.id, user.email, EmailOtpPurpose.VERIFY_EMAIL);
+  } catch (error) {
+    await prisma.user.delete({ where: { id: user.id } });
+    throw error;
+  }
 
   return user;
 }
