@@ -816,3 +816,24 @@ button{cursor:pointer}
     bottom: 12px !important;
   }
 }
+
+
+/* Premium subscription active state */
+.premium-active-state{
+  display:flex;align-items:center;gap:12px;margin-top:22px;padding:16px;
+  border:1px solid #55e5ed45;border-radius:11px;
+  background:linear-gradient(110deg,#55e5ed12,#a78bfa12);
+  box-shadow:inset 0 1px 0 #ffffff08
+}
+.premium-active-icon{
+  width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;
+  border-radius:10px;color:#55e5ed;background:#55e5ed18;
+  border:1px solid #55e5ed35
+}
+.premium-active-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.premium-active-copy strong{font:600 12px 'Space Grotesk';color:var(--text)}
+.premium-active-copy small{font-size:10px;line-height:1.5;color:var(--muted)}
+.premium-active-badge{
+  padding:5px 8px;border:1px solid #55e5ed40;border-radius:20px;
+  background:#55e5ed12;color:#55e5ed;font:9px 'DM Mono';letter-spacing:.7px
+}

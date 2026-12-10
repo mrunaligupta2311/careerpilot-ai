@@ -1965,14 +1965,14 @@ function PricingPage({ user, setToast }: any) {
 
   return <div className="pricing-grid">
     <div className="panel pricing-card">
-      <div className="eyebrow">{premium ? "FREE PLAN" : "CURRENT PLAN"}</div>
+      <div className="eyebrow">{premium ? "FREE TIER" : "CURRENT PLAN"}</div>
       <div className="pricing-name">Free</div>
       <div className="pricing-price">₹0 <span>/ forever</span></div>
       <p>Essential tools to improve your job applications.</p>
       <div className="pricing-rule"><Check /> Resume uploads without plan-based limits</div>
       <div className="pricing-rule"><Check /> AI resume tailoring</div>
       <div className="pricing-rule"><Check /> 2 job description analyses per day</div>
-      <div className="current-plan-label">{!premium ? "YOUR CURRENT PLAN" : "FREE PLAN"}</div>
+      <div className="current-plan-label">{!premium ? "YOUR CURRENT PLAN" : "AVAILABLE PLAN"}</div>
     </div>
     <div className="panel pricing-card premium-card">
       <div className="premium-glow" />
@@ -1984,17 +1984,30 @@ function PricingPage({ user, setToast }: any) {
       <div className="pricing-rule"><Check /> All core resume capabilities</div>
       <div className="pricing-rule"><Check /> AI resume tailoring</div>
       <div className="pricing-rule"><Check /> No daily analysis limit</div>
-      <button
-        className="premium-coming-btn"
-        disabled={loading || premium}
-        onClick={subscribe}
-      >
-        <Zap size={15} />
-        {premium ? "Your plan is Premium" : loading ? "Opening secure checkout..." : "Upgrade to Premium"}
-      </button>
-      <div className="current-plan-label premium-label">
-        {premium ? "YOUR CURRENT PLAN" : "₹9 MONTHLY · RAZORPAY SECURE CHECKOUT"}
-      </div>
+      {premium ? (
+        <div className="premium-active-state" role="status">
+          <span className="premium-active-icon"><Check size={18} /></span>
+          <span className="premium-active-copy">
+            <strong>Premium is active</strong>
+            <small>Unlimited job analyses are unlocked.</small>
+          </span>
+          <span className="premium-active-badge">ACTIVE</span>
+        </div>
+      ) : (
+        <>
+          <button
+            className="premium-coming-btn"
+            disabled={loading}
+            onClick={subscribe}
+          >
+            <Zap size={15} />
+            {loading ? "Opening secure checkout..." : "Upgrade to Premium"}
+          </button>
+          <div className="current-plan-label premium-label">
+            ₹9 MONTHLY · RAZORPAY SECURE CHECKOUT
+          </div>
+        </>
+      )}
     </div>
   </div>;
 }
