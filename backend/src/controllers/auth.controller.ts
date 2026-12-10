@@ -67,6 +67,7 @@ export async function register(req: Request, res: Response) {
       resendAfter: 30,
     });
   } catch (error) {
+    console.error("Registration failed:", error);
     return sendError(res, error, "Registration failed");
   }
 }

@@ -63,6 +63,7 @@ export async function issueOtp(
   try {
     await sendOtpEmail(email, otp, purpose);
   } catch (error) {
+    console.error("OTP email delivery failed:", error);
     await prisma.emailOtp.delete({ where: { id: record.id } });
     throw new Error("Unable to send verification email. Please try again.");
   }
