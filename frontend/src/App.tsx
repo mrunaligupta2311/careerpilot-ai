@@ -2007,7 +2007,7 @@ function PricingPage({ user, setToast }: any) {
       ) : (
         <>
           <button
-            className="premium-coming-btn"
+            className="premium-upgrade-btn"
             disabled={loading}
             onClick={subscribe}
           >

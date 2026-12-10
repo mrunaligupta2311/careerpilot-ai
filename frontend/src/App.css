@@ -858,3 +858,26 @@ button{cursor:pointer}
   padding:5px 8px;border:1px solid #55e5ed35;border-radius:20px;
   background:#55e5ed10;color:#55e5ed;font:9px 'DM Mono';letter-spacing:.7px
 }
+
+
+/* Premium upgrade call-to-action */
+.premium-upgrade-btn{
+  width:100%;min-height:48px;margin-top:22px;padding:13px 18px;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  border:1px solid #a78bfa;border-radius:10px;
+  background:linear-gradient(110deg,#7c3aed,#5965e8 55%,#397de8);
+  color:#fff;font:600 12px 'Space Grotesk';letter-spacing:.2px;
+  cursor:pointer;box-shadow:0 7px 24px #7555e52b;
+  transition:transform .2s ease,box-shadow .2s ease,filter .2s ease
+}
+.premium-upgrade-btn:hover:not(:disabled){
+  transform:translateY(-2px);filter:brightness(1.12);
+  box-shadow:0 11px 30px #7555e54a
+}
+.premium-upgrade-btn:active:not(:disabled){transform:translateY(0)}
+.premium-upgrade-btn:focus-visible{
+  outline:2px solid #a78bfa;outline-offset:3px
+}
+.premium-upgrade-btn:disabled{
+  opacity:.7;cursor:wait;transform:none
+}
