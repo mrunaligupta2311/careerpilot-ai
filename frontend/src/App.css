@@ -912,3 +912,11 @@ button{cursor:pointer}
 .workspace-plan-premium>small{
   color:#aaa5c5;
 }
+
+.auth-field-error {
+  display: block;
+  margin-top: 5px;
+  color: #ff7185;
+  font-size: 12px;
+  line-height: 1.4;
+}

@@ -11,5 +11,10 @@
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "effect@3": "3.22.1"
+    }
   }
 }

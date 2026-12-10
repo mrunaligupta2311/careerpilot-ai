@@ -77,7 +77,7 @@ export async function loginUser(email: string, password: string) {
   }
 
   const token = jwt.sign(
-    { sub: user.id },
+    { sub: user.id, ver: user.tokenVersion },
     getSecret(),
     { expiresIn: 7 * 24 * 60 * 60 }
   );
@@ -93,14 +93,14 @@ export async function loginUser(email: string, password: string) {
   };
 }
 
-export function verifyToken(token: string): string {
+export function verifyToken(token: string): { userId: string; tokenVersion: number } {
   const decoded = jwt.verify(token, getSecret());
 
   if (typeof decoded === "string" || typeof decoded.sub !== "string") {
     throw new Error("Invalid authentication token");
   }
 
-  return decoded.sub;
+  return { userId: decoded.sub, tokenVersion: typeof decoded.ver === "number" ? decoded.ver : 0 };
 }
 
 export async function requestPasswordReset(email: string) {
@@ -130,7 +130,7 @@ export async function resetPassword(
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { passwordHash },
+    data: { passwordHash, tokenVersion: { increment: 1 } },
   });
 
   return true;
@@ -190,7 +190,7 @@ export async function changeAccountPassword(
 
   await prisma.user.update({
     where: { id: userId },
-    data: { passwordHash },
+    data: { passwordHash, tokenVersion: { increment: 1 } },
   });
 
   return true;

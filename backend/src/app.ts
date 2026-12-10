@@ -62,3 +62,21 @@ app.use("/api/v1/resumes", resumeRoutes);
 app.use("/api/v1/jobs", jobRoutes);
 app.use("/api/v1/subscriptions", subscriptionRoutes);
 app.use("/api/v1/webhooks/razorpay", razorpayWebhookRoutes);
+
+// Handle unknown API routes.
+app.use((_req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "Requested API endpoint was not found.",
+  });
+});
+
+// Centralized error handler.
+app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error("Unhandled API error:", error);
+
+  res.status(500).json({
+    success: false,
+    message: "An unexpected server error occurred. Please try again.",
+  });
+});

@@ -8,44 +8,118 @@ export async function createSubscription(userId: string) {
     throw new Error("Razorpay plan ID is not configured");
   }
 
-  const existing = await prisma.subscription.findFirst({
-    where: {
-      userId,
-      status: { in: ["created", "authenticated", "active", "pending"] },
+  return prisma.$transaction(
+    async (tx) => {
+      // Serialize subscription creation for this user.
+      await tx.$queryRaw`
+        SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))
+      `;
+
+      const existing = await tx.subscription.findFirst({
+        where: {
+          userId,
+          status: { in: ["created", "authenticated", "active", "pending"] },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+
+      if (existing) {
+        if (existing.status !== "created") {
+          throw new Error(
+            "An existing subscription is already in progress or active."
+          );
+        }
+
+        const age = Date.now() - existing.createdAt.getTime();
+        const staleAfter = 24 * 60 * 60 * 1000;
+
+        let remote;
+
+        try {
+          remote = await razorpay.subscriptions.fetch(
+            existing.razorpaySubscriptionId
+          );
+        } catch {
+          throw new Error(
+            "We couldn't verify your previous checkout. Please try again shortly."
+          );
+        }
+
+        if (remote.status === "created" && age < staleAfter) {
+          return {
+            subscriptionId: remote.id,
+            shortUrl: remote.short_url,
+            status: remote.status,
+          };
+        }
+
+        if (
+          remote.status === "created" &&
+          age >= staleAfter &&
+          (remote.paid_count ?? 0) === 0 &&
+          (remote.auth_attempts ?? 0) === 0
+        ) {
+          const cancelled = await razorpay.subscriptions.cancel(
+            remote.id,
+            false
+          );
+
+          await tx.subscription.update({
+            where: { id: existing.id },
+            data: { status: cancelled.status },
+          });
+        } else if (
+          ["cancelled", "completed", "halted"].includes(remote.status)
+        ) {
+          await tx.subscription.update({
+            where: { id: existing.id },
+            data: { status: remote.status },
+          });
+        } else {
+          await tx.subscription.update({
+            where: { id: existing.id },
+            data: { status: remote.status },
+          });
+
+          throw new Error(
+            "An existing subscription is already in progress or active."
+          );
+        }
+      }
+
+      const subscription = await razorpay.subscriptions.create({
+        plan_id: planId,
+        total_count: 120,
+        quantity: 1,
+        customer_notify: 1,
+        expire_by: Math.floor(Date.now() / 1000) + 24 * 60 * 60,
+        notes: {
+          userId,
+          product: "CareerPilot AI Premium",
+        },
+      });
+
+      await tx.subscription.create({
+        data: {
+          userId,
+          razorpaySubscriptionId: subscription.id,
+          razorpayPlanId: planId,
+          status: subscription.status,
+        },
+      });
+
+      return {
+        subscriptionId: subscription.id,
+        shortUrl: subscription.short_url,
+        status: subscription.status,
+      };
     },
-  });
-
-  if (existing) {
-    throw new Error("An existing subscription is already in progress or active.");
-  }
-
-  const subscription = await razorpay.subscriptions.create({
-    plan_id: planId,
-    total_count: 120,
-    quantity: 1,
-    customer_notify: 1,
-    notes: {
-      userId,
-      product: "CareerPilot AI Premium",
-    },
-  });
-
-  await prisma.subscription.create({
-    data: {
-      userId,
-      razorpaySubscriptionId: subscription.id,
-      razorpayPlanId: planId,
-      status: subscription.status,
-    },
-  });
-
-  return {
-    subscriptionId: subscription.id,
-    shortUrl: subscription.short_url,
-    status: subscription.status,
-  };
+    {
+      maxWait: 10000,
+      timeout: 120000,
+    }
+  );
 }
-
 
 export async function cancelSubscription(userId: string) {
   const existing = await prisma.subscription.findFirst({

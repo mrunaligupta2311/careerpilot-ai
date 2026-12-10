@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { jsPDF } from "jspdf";
 import {
   Activity,
@@ -68,6 +69,16 @@ const pageInfo: Record<Page, { title: string; subtitle: string; eyebrow: string 
 function App() {
   type AuthStage = "login" | "register" | "verify" | "forgot" | "reset";
 
+  const navigate = useNavigate();
+  const location = useLocation();
+  const stagePaths: Record<AuthStage, string> = {
+    login: "/login",
+    register: "/register",
+    verify: "/verify-email",
+    forgot: "/forgot-password",
+    reset: "/reset-password"
+  };
+
   const API = (import.meta as any).env.VITE_API_URL || "http://localhost:5000";
 
   const [page, setPage] = useState<Page>("overview");
@@ -122,17 +133,93 @@ function App() {
     } catch {}
   }
   const [authChecked, setAuthChecked] = useState(false);
-  const [stage, setStage] = useState<AuthStage>("login");
+  const [stage, setStage] = useState<AuthStage>(() => {
+    const entry = Object.entries({
+      "/login": "login",
+      "/register": "register",
+      "/verify-email": "verify",
+      "/forgot-password": "forgot",
+      "/reset-password": "reset"
+    }).find(([path]) => path === window.location.pathname);
+    return (entry?.[1] as AuthStage) || "login";
+  });
+
+  useEffect(() => {
+    const routeStage = Object.entries(stagePaths)
+      .find(([, path]) => path === location.pathname)?.[0] as AuthStage | undefined;
+
+    if (routeStage && routeStage !== stage) {
+      setStage(routeStage);
+    } else if (!routeStage && !user) {
+      navigate("/login", { replace: true });
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const target = stagePaths[stage];
+    if (location.pathname !== target) navigate(target);
+  }, [stage]);
 
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("careerpilot_auth_flow");
+      return saved ? JSON.parse(saved).email || "" : "";
+    } catch {
+      return "";
+    }
+  });
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [authError, setAuthError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [authMessage, setAuthMessage] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
-  const [resendSeconds, setResendSeconds] = useState(0);
+  const [resendSeconds, setResendSeconds] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("careerpilot_auth_flow");
+      const until = saved ? JSON.parse(saved).resendUntil || 0 : 0;
+      return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    } catch {
+      return 0;
+    }
+  });
+
+  useEffect(() => {
+    if ((stage === "verify" || stage === "reset") && email.trim()) {
+      try {
+        const saved = sessionStorage.getItem("careerpilot_auth_flow");
+        const previous = saved ? JSON.parse(saved) : {};
+        sessionStorage.setItem("careerpilot_auth_flow", JSON.stringify({
+          stage,
+          email: email.trim().toLowerCase(),
+          resendUntil: previous.stage === stage
+            ? previous.resendUntil || 0
+            : 0
+        }));
+      } catch {}
+    } else if (stage !== "verify" && stage !== "reset") {
+      sessionStorage.removeItem("careerpilot_auth_flow");
+    }
+  }, [stage, email]);
+
+  useEffect(() => {
+    if (stage !== "verify" && stage !== "reset") return;
+
+    try {
+      const saved = sessionStorage.getItem("careerpilot_auth_flow");
+      const flow = saved ? JSON.parse(saved) : null;
+
+      if (!flow?.email || flow.stage !== stage) {
+        navigate("/login", { replace: true });
+        setStage("login");
+      }
+    } catch {
+      navigate("/login", { replace: true });
+      setStage("login");
+    }
+  }, [stage]);
   const [toast, setToastMessage] = useState("");
   const [toastType, setToastType] = useState<"success" | "error">("success");
 
@@ -143,26 +230,36 @@ function App() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
 
-    fetch(`${API}/api/v1/auth/me`, { credentials: "include" })
+    fetch(`${API}/api/v1/auth/me`, {
+      credentials: "include",
+      signal: controller.signal
+    })
       .then(async response => {
         if (!response.ok) return null;
         return response.json();
       })
       .then(data => {
         if (active && data) {
-        const currentUser = data.user || data;
-        setUser(currentUser);
-        setGuideEnabled(currentUser.guidedTourEnabled ?? true);
-        setGuideStep(currentUser.guidedTourEnabled ?? true ? 1 : 0);
-      }
+          const currentUser = data.user || data;
+          setUser(currentUser);
+          setGuideEnabled(currentUser.guidedTourEnabled ?? true);
+          setGuideStep(currentUser.guidedTourEnabled ?? true ? 1 : 0);
+        }
       })
       .catch(() => {})
       .finally(() => {
+        window.clearTimeout(timeout);
         if (active) setAuthChecked(true);
       });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
   }, []);
 
   useEffect(() => {
@@ -188,27 +285,44 @@ function App() {
   }, [toast]);
 
   async function apiRequest(endpoint: string, body?: Record<string, unknown>) {
-    const response = await fetch(`${API}/api/v1/auth/${endpoint}`, {
-      method: body ? "POST" : "GET",
-      credentials: "include",
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined
-    });
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 25000);
 
-    const data = await response.json().catch(() => ({}));
+    try {
+      const response = await fetch(`${API}/api/v1/auth/${endpoint}`, {
+        method: body ? "POST" : "GET",
+        credentials: "include",
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: controller.signal
+      });
 
-    if (!response.ok) {
-      const validation = data.errors
-        ? Object.values(data.errors).flat().join(" ")
-        : "";
-      throw new Error(validation || data.message || "Something went wrong. Please try again.");
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const validation = data.errors
+          ? Object.values(data.errors).flat().join(" ")
+          : "";
+        throw new Error(validation || data.message || "Something went wrong. Please try again.");
+      }
+
+      return data;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        throw new Error("Request timed out. Please check your connection and try again.");
+      }
+      if (error instanceof TypeError) {
+        throw new Error("Unable to connect to CareerPilot. Please try again.");
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timeout);
     }
-
-    return data;
   }
 
   function changeStage(next: AuthStage) {
     setStage(next);
+    setFieldErrors({});
     setAuthError("");
     setAuthMessage("");
     setPassword("");
@@ -221,10 +335,33 @@ function App() {
     setAuthError("");
     setAuthMessage("");
 
-    if ((stage === "register" || stage === "reset") && password !== confirmPassword) {
-      setAuthError("Passwords do not match.");
-      return;
+    const errors: Record<string, string> = {};
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (["login", "register", "forgot"].includes(stage) &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
+      errors.email = "Enter a valid email address.";
     }
+
+    if (stage === "register" && fullName.trim().length < 2) {
+      errors.fullName = "Name must contain at least 2 characters.";
+    }
+
+    if (["login", "register", "reset"].includes(stage) &&
+        (password.length < 8 || password.length > 72)) {
+      errors.password = "Password must be between 8 and 72 characters.";
+    }
+
+    if (["register", "reset"].includes(stage) && password !== confirmPassword) {
+      errors.confirmPassword = "Passwords do not match.";
+    }
+
+    if (["verify", "reset"].includes(stage) && !/^\d{6}$/.test(otp.trim())) {
+      errors.otp = "Enter the complete 6-digit code.";
+    }
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
 
     setAuthLoading(true);
 
@@ -239,6 +376,13 @@ function App() {
         setEmail(email.trim().toLowerCase());
         setStage("verify");
         setResendSeconds(data.resendAfter || 30);
+      try {
+        sessionStorage.setItem("careerpilot_auth_flow", JSON.stringify({
+          stage: "verify",
+          email: email.trim().toLowerCase(),
+          resendUntil: Date.now() + (data.resendAfter || 30) * 1000
+        }));
+      } catch {}
         setAuthMessage("Verification code sent. Please check your inbox.");
       }
 
@@ -264,6 +408,7 @@ function App() {
         setGuideEnabled(currentUser.guidedTourEnabled ?? true);
         setGuideStep(currentUser.guidedTourEnabled ?? true ? 1 : 0);
         setPage("overview");
+        navigate("/", { replace: true });
         setToast("Welcome to CareerPilot AI.");
       }
 
@@ -274,6 +419,13 @@ function App() {
 
         setStage("reset");
         setResendSeconds(data.resendAfter || 30);
+      try {
+        sessionStorage.setItem("careerpilot_auth_flow", JSON.stringify({
+          stage: "reset",
+          email: email.trim().toLowerCase(),
+          resendUntil: Date.now() + (data.resendAfter || 30) * 1000
+        }));
+      } catch {}
         setAuthMessage("If your verified account exists, a reset code has been sent.");
       }
 
@@ -311,6 +463,13 @@ function App() {
       });
 
       setResendSeconds(data.resendAfter || 30);
+      try {
+        sessionStorage.setItem("careerpilot_auth_flow", JSON.stringify({
+          stage,
+          email: email.trim().toLowerCase(),
+          resendUntil: Date.now() + (data.resendAfter || 30) * 1000
+        }));
+      } catch {}
       setAuthMessage("If your account requires a code, a new one has been sent.");
     } catch (error: any) {
       setAuthError(error.message || "Unable to resend the code.");
@@ -329,6 +488,7 @@ function App() {
     setUser(null);
     setPage("overview");
     changeStage("login");
+    navigate("/login", { replace: true });
     setToast("You have been signed out.");
   }
 
@@ -405,7 +565,12 @@ function App() {
                   maxLength={80}
                   autoComplete="name"
                   required
+                  onBlur={() => setFieldErrors(v => ({
+                    ...v,
+                    fullName: fullName.trim().length < 2 ? "Name must contain at least 2 characters." : ""
+                  }))}
                 />
+                {fieldErrors.fullName && <small className="auth-field-error">{fieldErrors.fullName}</small>}
               </label>
             )}
 
@@ -419,7 +584,12 @@ function App() {
                   placeholder="you@example.com"
                   autoComplete="email"
                   required
+                  onBlur={() => setFieldErrors(v => ({
+                    ...v,
+                    email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? "" : "Enter a valid email address."
+                  }))}
                 />
+                {fieldErrors.email && <small className="auth-field-error">{fieldErrors.email}</small>}
               </label>
             )}
 
@@ -439,7 +609,12 @@ function App() {
                     placeholder="000000"
                     maxLength={6}
                     required
+                    onBlur={() => setFieldErrors(v => ({
+                      ...v,
+                      otp: /^\d{6}$/.test(otp) ? "" : "Enter the complete 6-digit code."
+                    }))}
                   />
+                  {fieldErrors.otp && <small className="auth-field-error">{fieldErrors.otp}</small>}
                 </label>
               </>
             )}
@@ -456,7 +631,12 @@ function App() {
                   maxLength={72}
                   autoComplete={isLogin ? "current-password" : "new-password"}
                   required
+                  onBlur={() => setFieldErrors(v => ({
+                    ...v,
+                    password: password.length >= 8 && password.length <= 72 ? "" : "Password must be between 8 and 72 characters."
+                  }))}
                 />
+                {fieldErrors.password && <small className="auth-field-error">{fieldErrors.password}</small>}
               </label>
             )}
 
@@ -472,13 +652,18 @@ function App() {
                   maxLength={72}
                   autoComplete="new-password"
                   required
+                  onBlur={() => setFieldErrors(v => ({
+                    ...v,
+                    confirmPassword: password === confirmPassword ? "" : "Passwords do not match."
+                  }))}
                 />
+                {fieldErrors.confirmPassword && <small className="auth-field-error">{fieldErrors.confirmPassword}</small>}
               </label>
             )}
 
             {isLogin && (
               <div className="auth-forgot-link">
-                <button type="button" onClick={() => changeStage("forgot")}>
+                <button type="button" onClick={() => { setFieldErrors({}); changeStage("forgot"); }}>
                   Forgot password?
                 </button>
               </div>
