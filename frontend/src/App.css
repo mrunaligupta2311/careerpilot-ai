@@ -881,3 +881,34 @@ button{cursor:pointer}
 .premium-upgrade-btn:disabled{
   opacity:.7;cursor:wait;transform:none
 }
+
+
+/* Premium sidebar subscription highlight */
+.workspace-plan-premium{
+  position:relative;overflow:hidden;
+  border:1px solid #a78bfa75;
+  background:
+    radial-gradient(ellipse at 100% 0%,#a78bfa24,transparent 65%),
+    linear-gradient(135deg,#17152a,#111827 75%);
+  box-shadow:0 0 0 1px #a78bfa12,0 8px 28px #8b5cf625;
+}
+.workspace-plan-premium::before{
+  content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;
+  border-radius:0 4px 4px 0;
+  background:linear-gradient(180deg,#c4b5fd,#818cf8,#55e5ed);
+  box-shadow:0 0 12px #a78bfa90;
+}
+.workspace-plan-premium .plan-mini-top{
+  color:#c4b5fd;
+}
+.workspace-plan-premium .plan-mini-top span:last-child{
+  padding:4px 7px;border:1px solid #55e5ed55;border-radius:20px;
+  background:#55e5ed12;color:#55e5ed;
+  font-size:8px;letter-spacing:.7px;
+}
+.workspace-plan-premium>strong{
+  color:#f0eaff;font-size:12px;
+}
+.workspace-plan-premium>small{
+  color:#aaa5c5;
+}

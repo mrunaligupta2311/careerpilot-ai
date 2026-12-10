@@ -558,7 +558,7 @@ function App() {
           <button className="mobile-close icon-button" onClick={() => setSidebarOpen(false)}><X /></button>
         </div>
 
-        <div className="plan-mini workspace-plan">
+        <div className={`plan-mini workspace-plan ${usage.plan === "PREMIUM" ? "workspace-plan-premium" : ""}`}>
           <div className="plan-mini-top">
             <span><Zap size={14} /> {usage.plan} PLAN</span><span>ACTIVE</span>
           </div>
