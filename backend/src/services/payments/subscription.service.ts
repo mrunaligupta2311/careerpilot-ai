@@ -12,7 +12,10 @@ export async function createSubscription(userId: string) {
     async (tx) => {
       // Serialize subscription creation for this user.
       await tx.$queryRaw`
-        SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))
+        SELECT 1::int AS locked
+        FROM (
+          SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))
+        ) AS advisory_lock
       `;
 
       const existing = await tx.subscription.findFirst({
